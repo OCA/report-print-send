@@ -1,0 +1,11 @@
+[project]
+name = "odoo-addons-oca-report-print-send"
+version = "20.0.20261201.0"
+dependencies = [
+    "odoo-addon-base_report_to_printer==20.0.*",
+]
+classifiers=[
+    "Programming Language :: Python",
+    "Framework :: Odoo",
+    "Framework :: Odoo :: 20.0",
+]
