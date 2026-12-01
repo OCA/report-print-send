@@ -1,11 +1,32 @@
 import {registry} from "@web/core/registry";
 
+const DESTROYED_MESSAGE = "Component is destroyed";
+
 export function isSupportedReportType(reportType) {
     return (
         reportType === "qweb-pdf" ||
         reportType.startsWith("qweb-pdf-") ||
         reportType === "qweb-text"
     );
+}
+
+// A server-side print can outlast the component that started it. The
+// onClose reload is then refused with "Component is destroyed", which is
+// not a print failure; any other error still propagates.
+function ignoreDestroyedComponent(options) {
+    if (!options || !options.onClose) {
+        return;
+    }
+    const onClose = options.onClose;
+    options.onClose = (...args) =>
+        Promise.resolve()
+            .then(() => onClose(...args))
+            .catch((error) => {
+                if (error && error.message === DESTROYED_MESSAGE) {
+                    return undefined;
+                }
+                throw error;
+            });
 }
 
 async function genericReportActionHandler(action, options, env) {
@@ -31,6 +52,7 @@ async function genericReportActionHandler(action, options, env) {
 
     if (backend && dispatchers.contains(backend)) {
         const dispatcher = dispatchers.get(backend);
+        ignoreDestroyedComponent(options);
         return await dispatcher(action, env);
     }
 
