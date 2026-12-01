@@ -11,14 +11,25 @@ from odoo.addons.base_report_to_printer.tests.test_printing_printer import (
 
 
 class TestPrintingPrinterWebSocket(TestPrintingPrinterBase):
-    def setUp(self):
-        super().setUp()
-        self.printer_vals.update(
+    def new_printer(self, values=None):
+        return super().new_printer(
             {
                 "backend": "websocket",
                 "websocket_user_id": self.env.user.id,
+                **(values or {}),
             }
         )
+
+    def test_print_document_forwards_doc_format(self):
+        """Websocket printers forward the format in the bus payload."""
+        printer = self.new_record()
+        with mock.patch.object(
+            type(self.env["bus.bus"]),
+            "_sendone",
+        ) as mock_sendone:
+            printer.print_document(None, b"^XA^XZ", doc_format="raw")
+            payload = mock_sendone.call_args[0][2]
+            self.assertEqual(payload["file_type"], "raw")
 
     def test_print_document_sends_to_bus(self):
         """print_document should encode PDF as base64 and send via bus."""
@@ -56,8 +67,7 @@ class TestPrintingPrinterWebSocket(TestPrintingPrinterBase):
 
     def test_print_document_non_websocket_delegates_to_super(self):
         """Non-websocket printers should use the base print_document flow."""
-        self.printer_vals["backend"] = "base"
-        printer = self.new_record()
+        printer = self.new_printer({"backend": "base"})
         report = self.env["ir.actions.report"].search([], limit=1)
         with mock.patch.object(
             type(self.env["bus.bus"]),
@@ -72,8 +82,7 @@ class TestPrintingPrinterWebSocket(TestPrintingPrinterBase):
 
     def test_print_document_empty_system_name(self):
         """When system_name is empty, printer_name in payload should be empty."""
-        self.printer_vals["system_name"] = ""
-        printer = self.new_record()
+        printer = self.new_printer({"system_name": ""})
         report = self.env["ir.actions.report"].search([], limit=1)
         with mock.patch.object(
             type(self.env["bus.bus"]),

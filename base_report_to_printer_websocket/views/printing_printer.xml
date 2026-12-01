@@ -1,6 +1,6 @@
-<?xml version="1.0" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <record model="ir.ui.view" id="printing_printer_view_form_inherit_websocket">
+    <record id="printing_printer_view_form_inherit_websocket" model="ir.ui.view">
         <field
             name="name"
         >printing.printer.form (in base_report_to_printer_websocket)</field>
