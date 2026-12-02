@@ -5,12 +5,13 @@ import logging
 from unittest import mock
 
 from odoo import exceptions, fields
-from odoo.tests.common import TransactionCase
+
+from .common import ReportToPrinterCupsCommon
 
 model = "odoo.addons.base_report_to_printer_cups.models.printing_server"
 
 
-class TestPrintingJob(TransactionCase):
+class TestPrintingJob(ReportToPrinterCupsCommon):
     def setUp(self):
         super().setUp()
         self.Model = self.env["printing.server"]
@@ -44,7 +45,7 @@ class TestPrintingJob(TransactionCase):
         values["printer_id"] = printer.id
         return self.env["printing.job"].create(values)
 
-    def test_cancel_job_error(self):
+    def test_01_cancel_job_error(self):
         """It should catch any exception from CUPS and update status"""
         with (
             mock.patch(f"{model}.cups") as cups,
@@ -60,7 +61,7 @@ class TestPrintingJob(TransactionCase):
             self.assertEqual(len(logs.records), 3)
             self.assertEqual(logs.records[0].levelno, logging.WARNING)
 
-    def test_job_on_non_cups_printer_does_not_require_cups_fields(self):
+    def test_03_job_on_non_cups_printer_does_not_require_cups_fields(self):
         """Jobs on printers without a CUPS server need no CUPS-specific fields."""
         printer_vals = {
             key: value
@@ -77,7 +78,7 @@ class TestPrintingJob(TransactionCase):
         self.assertFalse(job.server_id)
         self.assertFalse(job.job_id_cups)
 
-    def test_cups_job_requires_job_id_cups(self):
+    def test_04_cups_job_requires_job_id_cups(self):
         """Jobs on a CUPS-managed printer must have a CUPS job id."""
         printer = self.new_printer()
         with self.assertRaises(exceptions.ValidationError):
@@ -89,7 +90,7 @@ class TestPrintingJob(TransactionCase):
             )
 
     @mock.patch(f"{model}.cups")
-    def test_cancel_job(self, cups):
+    def test_02_cancel_job(self, cups):
         """It should catch any exception from CUPS and update status"""
         printer = self.new_printer()
         job = self.new_job(printer)
