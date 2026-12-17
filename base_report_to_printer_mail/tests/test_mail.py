@@ -18,7 +18,6 @@ class TestMail(HttpCase):
         cls.partner_obj = cls.env["res.partner"]
         cls.mail_template_obj = cls.env["mail.template"]
         cls.res_partner_model = cls.Model.search([("model", "=", "res.partner")])
-        cls.server = cls.env["printing.server"].create({})
         cls.report_imd = cls.env["ir.model.data"].create(
             {"name": "test", "module": "base_report_to_printer", "model": "ir.ui.view"}
         )
@@ -64,7 +63,6 @@ class TestMail(HttpCase):
         return self.env["printing.printer"].create(
             {
                 "name": "Printer",
-                "server_id": self.server.id,
                 "system_name": "Sys Name",
                 "default": True,
                 "status": "unknown",
@@ -98,6 +96,7 @@ class TestMail(HttpCase):
                     "partner_to",
                     "subject",
                     "body_html",
+                    "report_template_ids",
                 ],
             )
             print_document.assert_not_called()
