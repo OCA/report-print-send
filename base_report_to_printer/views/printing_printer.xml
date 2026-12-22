@@ -81,8 +81,12 @@
                         <field name="status_message" />
                         <field name="multi_thread" />
                     </group>
-                    <group string="Trays" name="trays">
-                        <field name="input_tray_ids" nolabel="1">
+                    <group name="trays" string="Trays">
+                        <field name="input_tray_ids">
+                            <tree create="false">
+                                <field name="name" />
+                                <field name="system_name" />
+                            </tree>
                             <form>
                                 <group name="name_fields">
                                     <field name="name" />
@@ -90,7 +94,11 @@
                                 </group>
                             </form>
                         </field>
-                        <field name="output_tray_ids" nolabel="1" colspan="2">
+                        <field name="output_tray_ids">
+                            <tree create="false">
+                                <field name="name" />
+                                <field name="system_name" />
+                            </tree>
                             <form>
                                 <group name="name_fields">
                                     <field name="name" />

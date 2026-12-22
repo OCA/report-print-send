@@ -182,6 +182,25 @@ class TestPrintingServer(TransactionCase):
             ],
         )
 
+    def test_normalize_job_state_reason(self):
+        """It should normalize CUPS job-state-reasons to a valid selection value"""
+        valid = {
+            key
+            for key, _ in self.env["printing.job"]._fields["job_state_reason"].selection
+        }
+        normalize = self.Model._normalize_job_state_reason
+        # valid value passes through
+        self.assertEqual(normalize("none", valid), "none")
+        self.assertEqual(normalize("job-printing", valid), "job-printing")
+        # multi-valued IPP attribute -> first element
+        self.assertEqual(normalize(["job-printing", "none"], valid), "job-printing")
+        self.assertEqual(normalize((), valid), "")
+        # unknown keyword -> "none"
+        self.assertEqual(normalize("canceled-at-device", valid), "none")
+        # non-string types are coerced
+        self.assertEqual(normalize(None, valid), "")
+        self.assertEqual(normalize(123, valid), "none")
+
     @mock.patch("%s.cups" % model)
     def test_update_jobs(self, cups):
         """

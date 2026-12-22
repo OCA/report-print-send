@@ -178,8 +178,37 @@ class TestPrintingPrinter(TransactionCase):
         cups.Connection().disablePrinter.assert_called_once_with(printer.system_name)
 
     @mock.patch("%s.cups" % server_model)
+    def test_cancel_all_jobs_cups_error(self, cups):
+        """It should raise a UserError when CUPS fails to cancel jobs"""
+        printer = self.new_record()
+        cups.Connection().cancelAllJobs.side_effect = OSError("Bad file descriptor")
+        with self.assertRaises(UserError):
+            printer.cancel_all_jobs()
+
+    @mock.patch("%s.cups" % server_model)
     def test_print_test_page(self, cups):
         """It should print a test page"""
         printer = self.new_record()
         printer.print_test_page()
         cups.Connection().printTestPage.assert_called_once_with(printer.system_name)
+
+    @mock.patch("%s.cups" % server_model)
+    def test_print_test_page_cups_error(self, cups):
+        """It should raise a UserError when CUPS fails to print a test page"""
+        printer = self.new_record()
+        cups.Connection().printTestPage.side_effect = OSError("Service Unavailable")
+        with self.assertRaises(UserError):
+            printer.print_test_page()
+
+    @mock.patch("%s.os.close" % model)
+    @mock.patch("%s.os.write" % model)
+    @mock.patch("%s.mkstemp" % model)
+    @mock.patch("%s.cups" % server_model)
+    def test_print_test_page_raw_cups_error(self, cups, mkstemp, write, close):
+        """It should raise a UserError for a raw printer when CUPS fails"""
+        mkstemp.return_value = 99, "/tmp/raw-test"
+        printer = self.new_record()
+        printer.model = "Local Raw Printer"
+        cups.Connection().printTestPage.side_effect = OSError("Service Unavailable")
+        with self.assertRaises(UserError):
+            printer.print_test_page()
