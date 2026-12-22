@@ -13,7 +13,7 @@ import os
 from tempfile import mkstemp
 
 from odoo import _, api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 
 _logger = logging.getLogger(__name__)
 
@@ -250,11 +250,36 @@ class PrintingPrinter(models.Model):
     def cancel_all_jobs(self, purge_jobs=False):
         for printer in self:
             connection = printer.server_id._open_connection()
-            connection.cancelAllJobs(name=printer.system_name, purge_jobs=purge_jobs)
+            try:
+                connection.cancelAllJobs(
+                    name=printer.system_name, purge_jobs=purge_jobs
+                )
+            except (cups.IPPError, cups.HTTPError, OSError) as error:
+                # CUPS drops the connection when the printer is offline or
+                # unreachable (e.g. "Bad file descriptor" / "Service
+                # Unavailable" after a socket timeout). Show a readable
+                # message instead of the raw traceback.
+                _logger.warning(
+                    "Cannot cancel jobs of printer %s: %s", printer.name, error
+                )
+                raise UserError(
+                    _(
+                        "Failed to cancel the jobs of printer %(printer)s.\n\n"
+                        "CUPS returned: %(error)s\n\n"
+                        "Check that the printer is online and reachable from "
+                        "the CUPS server.",
+                        printer=printer.name,
+                        error=error,
+                    )
+                ) from error
 
-        # Update jobs' states into Odoo
-        self.mapped("server_id").update_jobs(which="completed")
-
+        # Job/printer states are refreshed asynchronously by the
+        # "Update Printers Jobs" scheduled action (runs every minute).
+        # Updating them synchronously here would call update_jobs(), which in
+        # turn calls update_printers() and getPPD3() for every printer. On slow
+        # or network printers getPPD3() can take 10-20s each, blocking the HTTP
+        # request for minutes and leaving the web client stuck on "Loading"
+        # until the worker times out.
         return True
 
     def enable(self):
@@ -280,14 +305,34 @@ class PrintingPrinter(models.Model):
     def print_test_page(self):
         for printer in self:
             connection = printer.server_id._open_connection()
-            if printer.model == "Local Raw Printer":
-                fd, file_name = mkstemp()
-                try:
-                    os.write(fd, b"TEST")
-                finally:
-                    os.close(fd)
-                connection.printTestPage(printer.system_name, file=file_name)
-            else:
-                connection.printTestPage(printer.system_name)
+            try:
+                if printer.model == "Local Raw Printer":
+                    fd, file_name = mkstemp()
+                    try:
+                        os.write(fd, b"TEST")
+                    finally:
+                        os.close(fd)
+                    connection.printTestPage(printer.system_name, file=file_name)
+                else:
+                    connection.printTestPage(printer.system_name)
+            except (cups.IPPError, cups.HTTPError, OSError) as error:
+                _logger.warning(
+                    "Cannot print a test page on printer %s: %s",
+                    printer.name,
+                    error,
+                )
+                raise UserError(
+                    _(
+                        "Failed to print a test page on printer %(printer)s.\n\n"
+                        "CUPS returned: %(error)s\n\n"
+                        "Check that the printer is online and reachable from "
+                        "the CUPS server.",
+                        printer=printer.name,
+                        error=error,
+                    )
+                ) from error
 
-        self.mapped("server_id").update_jobs(which="completed")
+        # See cancel_all_jobs(): job states are refreshed asynchronously by the
+        # "Update Printers Jobs" scheduled action to avoid blocking the request.
+
+        return True

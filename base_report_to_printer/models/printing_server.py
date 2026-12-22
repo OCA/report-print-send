@@ -145,6 +145,24 @@ class PrintingServer(models.Model):
             self = self.search([])
         return self.update_jobs()
 
+    @staticmethod
+    def _normalize_job_state_reason(value, valid_reasons):
+        """Return a ``job-state-reason`` value that is valid for the Selection.
+
+        CUPS may return ``job-state-reasons`` as a string or as a list
+        (multi-valued IPP attribute), and may emit keywords that are not part
+        of the model's selection (e.g. ``canceled-at-device``). Writing such a
+        value raises ``ValueError`` and aborts the whole job update. Unknown
+        values are mapped to ``none`` so the update can proceed.
+        """
+        if isinstance(value, list | tuple):
+            value = value[0] if value else ""
+        if not isinstance(value, str):
+            value = "" if value is None else str(value)
+        if value and value not in valid_reasons:
+            return "none"
+        return value
+
     def update_jobs(self, which="all", first_job_id=-1):
         job_obj = self.env["printing.job"]
         printer_obj = self.env["printing.printer"]
@@ -211,6 +229,9 @@ class PrintingServer(models.Model):
                     )
 
             all_cups_job_ids = set()
+            valid_job_state_reasons = {
+                key for key, _ in job_obj._fields["job_state_reason"].selection
+            }
             for cups_job_id, job_data in jobs_data.items():
                 all_cups_job_ids.add(cups_job_id)
                 jobs = job_obj.with_context(active_test=False).search(
@@ -221,7 +242,10 @@ class PrintingServer(models.Model):
                     "active": True,
                     "job_media_progress": job_data.get("job-media-progress", 0),
                     "job_state": mapping.get(job_data.get("job-state"), "unknown"),
-                    "job_state_reason": job_data.get("job-state-reasons", ""),
+                    "job_state_reason": self._normalize_job_state_reason(
+                        job_data.get("job-state-reasons", ""),
+                        valid_job_state_reasons,
+                    ),
                     "time_at_creation": datetime.fromtimestamp(
                         job_data.get("time-at-creation", 0)
                     ),
