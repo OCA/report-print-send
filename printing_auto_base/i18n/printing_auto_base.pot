@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 18.0\n"
+"Project-Id-Version: Odoo Server 19.0\n"
 "Report-Msgid-Bugs-To: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -12,6 +12,12 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: \n"
+
+#. module: printing_auto_base
+#. odoo-python
+#: code:addons/printing_auto_base/models/printing_auto_mixin.py:0
+msgid "%(name)s: %(count)d document(s) sent to printer %(printer)s"
+msgstr ""
 
 #. module: printing_auto_base
 #: model:ir.model.fields,field_description:printing_auto_base.field_printing_auto__action_on_error
@@ -69,6 +75,7 @@ msgstr ""
 
 #. module: printing_auto_base
 #: model:ir.model.fields,field_description:printing_auto_base.field_printing_auto__display_name
+#: model:ir.model.fields,field_description:printing_auto_base.field_printing_auto_mixin__display_name
 msgid "Display Name"
 msgstr ""
 
@@ -79,6 +86,7 @@ msgstr ""
 
 #. module: printing_auto_base
 #: model:ir.model.fields,field_description:printing_auto_base.field_printing_auto__id
+#: model:ir.model.fields,field_description:printing_auto_base.field_printing_auto_mixin__id
 msgid "ID"
 msgstr ""
 
@@ -106,7 +114,7 @@ msgstr ""
 #. module: printing_auto_base
 #. odoo-python
 #: code:addons/printing_auto_base/models/printing_auto.py:0
-msgid "No printer configured to print this {}."
+msgid "No printer configured to print this %s."
 msgstr ""
 
 #. module: printing_auto_base
@@ -189,10 +197,4 @@ msgstr ""
 #. module: printing_auto_base
 #: model:ir.model.fields,field_description:printing_auto_base.field_printing_auto__printer_tray_id
 msgid "Tray"
-msgstr ""
-
-#. module: printing_auto_base
-#. odoo-python
-#: code:addons/printing_auto_base/models/printing_auto_mixin.py:0
-msgid "{name}: {count} document(s) sent to printer {printer}"
 msgstr ""
