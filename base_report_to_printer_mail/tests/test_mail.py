@@ -18,7 +18,6 @@ class TestMail(HttpCase):
         cls.partner_obj = cls.env["res.partner"]
         cls.mail_template_obj = cls.env["mail.template"]
         cls.res_partner_model = cls.Model.search([("model", "=", "res.partner")])
-        cls.server = cls.env["printing.server"].create({})
         cls.report_imd = cls.env["ir.model.data"].create(
             {"name": "test", "module": "base_report_to_printer", "model": "ir.ui.view"}
         )
@@ -64,7 +63,6 @@ class TestMail(HttpCase):
         return self.env["printing.printer"].create(
             {
                 "name": "Printer",
-                "server_id": self.server.id,
                 "system_name": "Sys Name",
                 "default": True,
                 "status": "unknown",
@@ -89,7 +87,7 @@ class TestMail(HttpCase):
             "printing_printer.PrintingPrinter."
             "print_document"
         ) as print_document:
-            self.email_template._generate_template(
+            values = self.email_template._generate_template(
                 [self.test_partner.id],
                 render_fields=[
                     "name",
@@ -98,6 +96,9 @@ class TestMail(HttpCase):
                     "partner_to",
                     "subject",
                     "body_html",
+                    "report_template_ids",
                 ],
             )
+            # The report is rendered for the email, but not sent to the printer
+            self.assertEqual(len(values[self.test_partner.id]["attachments"]), 1)
             print_document.assert_not_called()
