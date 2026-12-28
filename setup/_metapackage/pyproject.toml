@@ -1,6 +1,6 @@
 [project]
 name = "odoo-addons-oca-report-print-send"
-version = "19.0.20260923.0"
+version = "19.0.20261228.0"
 dependencies = [
     "odoo-addon-base_report_to_label_printer==19.0.*",
     "odoo-addon-base_report_to_printer==19.0.*",
@@ -8,6 +8,7 @@ dependencies = [
     "odoo-addon-base_report_to_printer_qztray==19.0.*",
     "odoo-addon-base_report_to_printer_websocket==19.0.*",
     "odoo-addon-printer_zpl2==19.0.*",
+    "odoo-addon-printing_auto_base==19.0.*",
 ]
 classifiers=[
     "Programming Language :: Python",
