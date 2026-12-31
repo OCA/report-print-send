@@ -22,6 +22,7 @@ Available addons
 ----------------
 addon | version | maintainers | summary
 --- | --- | --- | ---
+[base_report_to_label_printer](base_report_to_label_printer/) | 20.0.1.0.0 |  | Report to label printer
 [base_report_to_printer](base_report_to_printer/) | 20.0.1.0.0 |  | Report to printer
 [base_report_to_printer_cups](base_report_to_printer_cups/) | 20.0.1.0.0 |  | Report to printer CUPS
 
