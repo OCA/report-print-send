@@ -3,7 +3,7 @@
 
 {
     "name": "Report to QZ Tray",
-    "version": "19.0.1.0.2",
+    "version": "19.0.1.0.3",
     "category": "Generic Modules/Base",
     "author": "PESOL, Nagarro, Odoo Community Association (OCA)",
     "website": "https://github.com/OCA/report-print-send",
