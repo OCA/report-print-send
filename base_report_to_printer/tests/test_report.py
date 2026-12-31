@@ -183,10 +183,7 @@ class TestReport(ReportToPrinterCommon):
 
     def test_print_document_string(self):
         """Test string encoding"""
-        with mock.patch(
-            "odoo.addons.base_report_to_printer.models."
-            "printing_printer.PrintingPrinter."
-            "print_file"
-        ) as print_file:
-            self.new_printer().print_document("", "test")
+        printer = self.new_printer()
+        with mock.patch.object(type(printer), "print_file") as print_file:
+            printer.print_document("", "test")
             print_file.assert_called_once()

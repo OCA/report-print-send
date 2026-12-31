@@ -2,6 +2,7 @@ from unittest import mock
 
 from odoo import fields
 
+from ..models.printing_job import PrintingJob
 from .common import ReportToPrinterCommon
 
 
@@ -24,10 +25,8 @@ class TestPrintingJob(ReportToPrinterCommon):
         printer = self.new_printer()
         job = self.new_job(printer)
 
-        with mock.patch(
-            "odoo.addons.base_report_to_printer.models.printing_job.PrintingJob.cancel",
-            autospec=True,
-            return_value="ok",
+        with mock.patch.object(
+            type(job), "cancel", autospec=True, return_value="ok"
         ) as cancel:
             result = job.action_cancel()
 
@@ -50,4 +49,4 @@ class TestPrintingJob(ReportToPrinterCommon):
         printer = self.new_printer()
         job = self.new_job(printer)
 
-        self.assertTrue(job.cancel())
+        self.assertTrue(PrintingJob.cancel(job))
