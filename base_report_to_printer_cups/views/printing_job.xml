@@ -17,7 +17,8 @@
                 </header>
             </xpath>
             <xpath expr="//field[@name='name']" position="after">
-                <field name="job_id_cups" />
+                <field name="server_id" invisible="1" />
+                <field name="job_id_cups" required="server_id" />
                 <field name="job_media_progress" widget="progressbar" />
                 <field name="job_state_reason" />
             </xpath>

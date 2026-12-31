@@ -3,7 +3,7 @@
 
 import logging
 
-from odoo import fields, models
+from odoo import api, exceptions, fields, models
 
 _logger = logging.getLogger(__name__)
 
@@ -15,9 +15,11 @@ class PrintingJob(models.Model):
     active = fields.Boolean(
         default=True, help="Unchecked if the job is purged from CUPS."
     )
-    job_id_cups = fields.Integer(
-        string="Job ID", required=True, help="CUPS id for this job."
-    )
+    # Not required at field level: field-level required applies to every
+    # printing.job record, which breaks the parent module and other printing
+    # backends (qztray, websocket...) that create jobs without CUPS data.
+    # It is enforced conditionally by _check_job_id_cups below.
+    job_id_cups = fields.Integer(string="Job ID", help="CUPS id for this job.")
     server_id = fields.Many2one(
         comodel_name="printing.server",
         string="Server",
@@ -27,7 +29,7 @@ class PrintingJob(models.Model):
     )
     job_media_progress = fields.Integer(
         string="Media Progress",
-        required=True,
+        default=0,
         help="Percentage of progress for this job.",
     )
 
@@ -85,6 +87,22 @@ class PrintingJob(models.Model):
         "UNIQUE(job_id_cups, server_id)",
         "The id of the job must be unique per server !",
     )
+
+    @api.constrains("job_id_cups", "printer_id", "server_id")
+    def _check_job_id_cups(self):
+        """Require the CUPS job id only for jobs on a CUPS-managed printer.
+
+        Jobs created by other printing backends (which have no server) are
+        not concerned by CUPS-specific fields.
+        """
+        for job in self:
+            if job.server_id and not job.job_id_cups:
+                raise exceptions.ValidationError(
+                    self.env._(
+                        "The CUPS job ID is required for jobs printed on a "
+                        "printer managed by a CUPS server."
+                    )
+                )
 
     def cancel(self, purge_job=False):
         res = super().cancel()
